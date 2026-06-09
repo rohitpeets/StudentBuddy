@@ -13,6 +13,10 @@
      Why is this knowledge valuable, and why is it hard to find through official channels?
      Example: "Student reviews of CS professors at [university] — useful because official
      course descriptions don't reflect teaching style, exam difficulty, or workload." -->
+     Domain : Mcneese State University Professor Reviews
+
+Each student has a different method of learning that works for them.  while going through college every student is faced with a situation where they end up taking a class under a professor whose method of teaching is different from what works for that specific student. There is a need for students to have access to information about the way every professor teaches, their grading style, their exam patterns and other useful info. 
+This system allows students to make queries in their natural language.
 
 ---
 
@@ -22,18 +26,18 @@
      Be specific: include URLs, subreddit names, forum thread titles, or file names.
      Aim for variety — sources that together cover different subtopics or perspectives. -->
 
-| # | Source | Type | URL or file path |
-|---|--------|------|-----------------|
-| 1 | | | |
-| 2 | | | |
-| 3 | | | |
-| 4 | | | |
-| 5 | | | |
-| 6 | | | |
-| 7 | | | |
-| 8 | | | |
-| 9 | | | |
-| 10 | | | |
+| #  | Source | Description | URL or location |
+|----|--------|-------------|-----------------|
+| 1  | Rate My Professors | Student reviews for Professor Alder (Computer Science)           | documents/Professor_Alder.txt           |
+| 2  | Rate My Professors | Student reviews for Professor Birch (Computer Science) | documents/Professor_Birch.txt |
+| 3  | Rate My Professors | Student reviews for Professor Cypress (Computer Science)       | documents/Professor_Cypress.txt       |
+| 4  | Rate My Professors | Student reviews for Professor Dogwood (Biology)                | documents/Professor_Dogwood.txt       |
+| 5  | Rate My Professors | Student reviews for Professor Evergreen (Biology)          | documents/Professor_Evergreen.txt |
+| 6  | Rate My Professors | Student reviews for Professor Foxglove (Biology)              | documents/Professor_Foxglove.txt     |
+| 7  | Rate My Professors | Student reviews for Professor Ginkgo (Mathematics)        | documents/Professor_Ginkgo.txt   |
+| 8  | Rate My Professors | Student reviews for Professor Hawthorn (Mathematics)           | documents/Professor_Hawthorn.txt      |
+| 9  | Rate My Professors | Student reviews for Professor Ironwood (Mathematics)           | documents/Professor_Ironwood.txt      |
+| 10 | Rate My Professors | Student reviews for Professor Juniper (Mathematics)            | documents/Professor_Juniper.txt       |
 
 ---
 
@@ -45,15 +49,39 @@
      - Overlap size and why (or why not) you used overlap
      - Any preprocessing you did before chunking (e.g., stripping HTML, removing headers)
      - What your final chunk count was across all documents -->
+     
+ Input Document Format
+
+ Our input documents are structured review documents for professors at Mcneese State University. One Text file for each professor.
+ Each file is split into two sections:
+
+ First section: [A header Block] contains aggregate information including 
+ -professor name
+ -department
+ -Overall Rating
+ -Difficulty Score
+ -A would take again percentage 
+ -A brief summary
+ Second section: [Individual review section]
+ contains individual reviews by students each review being separated by a delimiter {----}.
+
 
 **Chunk size:**
-
+One review per chunk (Average 100-300 Tokens)
 **Overlap:**
-
+0 tokens
+No Overlap
 **Why these choices fit your documents:**
+we are dealing with reviews by students, each review is a self contained opinion hence we chunk at the delimiter rather than a fixed size. Reviews are under the token limit of our embedding model which means there is no reason to split the data.Overlap is 0 because mixing reviews from different students will affect the data quality.
+
+Noise filter: A chunk is kept only if it contains at least 15 words. This ensures genuinely empty or meaningless reviews are dropped while preserving all substantive content regardless of the specific words used. The keyword-based approach was abandoned because plural forms, synonyms, and unexpected phrasing caused important chunks to be silently dropped.
+
+Professor name handling: Professor name is stored in metadata only — it is NOT injected into the chunk text. Injecting the name into chunk text skews semantic embeddings toward the name string rather than review content. All professor-level filtering is handled exclusively at the ChromaDB metadata layer.
+
+Each chunk is stored in ChromaDB with the following metadata fields: professor, department, course, date, rating.
 
 **Final chunk count:**
-
+141 chunks across 10 professors
 ---
 
 ## Embedding Model
@@ -65,8 +93,13 @@
      latency, and local vs. API-hosted. -->
 
 **Model used:**
+all-MiniLM-L6-v2 via sentence-transformers
 
 **Production tradeoff reflection:**
+
+- context: The embedding model that we are currently using is a general purpose model. A model fine tuned in educational or review content would work better as it would be more efficient in handling academic jargon and course content and codes.
+- Length: The embedding model has a token limit of 512 tokens. It should be able to handle review based input chunks in most cases but will fail to handle longer content.
+- Latency: It is possible to run locally for one user but would require an API Hosted model for concurrent users.
 
 ---
 
@@ -80,9 +113,27 @@
      the mechanism. -->
 
 **System prompt grounding instruction:**
-
+The file metadata embedded into each chunk is passed as context to the LLM. which gives it structured facts to cite.
+Before doing anything else each query is classified into a professor or class query. This helps taper the semantic search process to more relevant chunks. 
+Strict instructions are provided in the genrate.py Script as a prompt which is passed to the LLm.
+STRICT GROUNDING RULES:
+- Answer ONLY using the information provided in the retrieved reviews below.
+- Do NOT use your general training knowledge about professors, universities, or teaching.
+- If the retrieved reviews do not contain enough information to answer the question, say exactly:
+  "I don't have enough information in the current reviews to answer that question."
+- Do NOT make up or infer anything not explicitly stated in the reviews.
+- Do NOT give advice beyond what the reviews actually say.
 **How source attribution is surfaced in the response:**
 
+Strict instructions are provided in the genrate.py Script as a prompt which is passed to the LLm.
+SOURCE ATTRIBUTION RULES:
+
+- After your answer, always include a "Sources:" section.
+- List each review you drew from, formatted as:
+  - [Professor Name] | [Course] | [Date] | Rating: [X/5]
+- Only list sources you actually used in your answer.
+
+Keep your answer clear, helpful, and concise.
 ---
 
 ## Evaluation Report
@@ -93,11 +144,11 @@
 
 | # | Question | Expected answer | System response (summarized) | Retrieval quality | Response accuracy |
 |---|----------|-----------------|------------------------------|-------------------|-------------------|
-| 1 | | | | | |
-| 2 | | | | | |
-| 3 | | | | | |
-| 4 | | | | | |
-| 5 | | | | | |
+| 1 | Does Juniper give partial credit on exams? |Yes, multiple reviews confirm he gives partial credit if you get any part of a problem correct | System confrimed that partial credit does exist but noted that it is stated in a general context not specifically about exam |Relevant |Partially accurate - it states that partial credit is given , buthedged on whether it applies specifically on exams. This depicts that the response are grounded but are strictly tied to the input data in the chunks.|
+| 2 |What Strategies should i follow to do good in Professor Alder's classes? | Copy everything she writes on the slides, read the textbook chapters, and print everything since tests are open note|Copy everything she writes, read chapters to understand material, print everything since tests are open notes/open everything, and keep group projects simple | Relevant| Accurate - output matches the expected output and adds additional helpful information.|
+| 3 |Who should i prefer taking CSCI901 with? | Students strongly prefer Cypress — praised for clear lectures and caring attitude, over Birch|Reterived only the reviews from Birch CSCI901.The output summarizes those reviews but provides no suggestion for taking the class with Cypress. | off-target - Only retrieved chuncks related to Birchs CSCI901 and left out the chucks corresponding to Cypress's CSCI901. This could be because fo the fact Birch has more relevant chunks (Chucks have a lower distance for seemantic search) or the differnece in the volume of relevant chunks for Cypress|Partially correct - The information provided for Birch's CSCI901 is relevant but Cypress is Completely missed due to chunk retrieval failure. |
+| 4 |is Cypress strict about in-class work and will he grade you badly if you skip? | Attendance is effectively mandatory — missing easy in-class assignments hurts your grade significantly, but his overall grading is generous and he has allowed midterm retakes| The system returns info from the chunks explaining how there is a lot of high credit things that need the students to actively particcipate in the class|Relevant |accurate |
+| 5 | Should I go through past quizzes and exams to prepare for Birch's final?| Yes — students report her final contains the exact same questions as previous quizzes, so studying past quizzes is the most effective preparation strategy| Yes, go through past quizzes and exams — the final contains the exact same questions| relevant|accurate |
 
 **Retrieval quality:** Relevant / Partially relevant / Off-target  
 **Response accuracy:** Accurate / Partially accurate / Inaccurate
@@ -118,12 +169,13 @@
      results from an unrelated review" is an explanation. -->
 
 **Question that failed:**
-
+Who should I prefer taking CSCI901 with?
 **What the system returned:**
-
+The system returned only reviews from Birch completely missing Cypress.It provided a detailed conclusion of the negative reviews for Birch but failed to provide the suggestion for Cypress.
 **Root cause (tied to a specific pipeline stage):**
-
+The failure is in the retrieval stage. detect_query_type() in embed_and_retrieve.py picked up CSCI901 as a course code and filtered ChromaDB strictly by that course metadata field. Cypress's reviews were ingested under CSCI902 and CSCI903 — he has no chunk tagged CSCI901. So his chunks never entered the candidate pool and semantic search had nothing to rank against Birch.
 **What you would change to fix it:**
+Add a professor-to-course mapping at ingestion time so that comparative queries can retrieve by professor name in addition to course code. Alternatively, inject cross-reference context into the summary chunks (e.g. "students compared this professor to Cypress for CSCI901") so semantic similarity can surface the connection even without a matching metadata field.
 
 ---
 
@@ -133,9 +185,9 @@
      Answer both questions with at least 2–3 sentences each. -->
 
 **One way the spec helped you during implementation:**
-
+TWriting down the professor name handling decision before coding saved me from a bug I wouldn't have noticed until retrieval. If the name was injected into chunk text, embeddings would pull toward the name string instead of the review content. Having it in planning.md meant it was applied consistently in ingest_and_chunk.py from the start rather than fixed later.
 **One way your implementation diverged from the spec, and why:**
-
+The spec described a keyword-based noise filter that kept chunks only if they contained a numeric rating, a course code, or a domain/sentiment keyword. During Milestone 3 implementation this was abandoned after it silently dropped a substantive Birch review that contained no trigger keywords. The filter was replaced with a simple 15-word minimum count, which preserved all meaningful reviews without risk of false negatives. The planning.md was updated to document this change.
 ---
 
 ## AI Usage
@@ -152,11 +204,17 @@
 **Instance 1**
 
 - *What I gave the AI:*
+The Chunking Strategy section from planning.md, a sample professor .txt file (Professor_Dogwood.txt), and a request to implement ingest_and_chunk.py with a --- delimiter split, metadata-only professor name handling, and the keyword-based noise filter.
 - *What it produced:*
+A working ingestion script with parse_header(), parse_review_block(), and a keyword-based passes_noise_filter() function.
 - *What I changed or overrode:*
+After running the script and finding that the keyword filter silently dropped a valid Birch review, I replaced the keyword filter with a 15-word minimum count filter and updated planning.md to reflect the change.
 
 **Instance 2**
 
 - *What I gave the AI:*
+The completed ingest_and_chunk.py, the Retrieval Approach section from planning.md, and a request to implement embed_and_retrieve.py using all-MiniLM-L6-v2 and ChromaDB with 5 metadata fields, cosine distance, and query type detection.
 - *What it produced:*
+A retrieval pipeline with embed_and_store(), detect_query_type(), is_out_of_scope(), and retrieve() using L2 distance (ChromaDB default).
 - *What I changed or overrode:*
+After running evaluation queries and finding distance scores above 0.5 (failing the checkpoint requirement), I directed the switch from L2 to cosine distance by adding hnsw:space: cosine to the ChromaDB collection metadata, which brought scores into the expected range.
