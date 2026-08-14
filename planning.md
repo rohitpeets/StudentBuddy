@@ -1,15 +1,11 @@
-# Project 1 Planning: The Unofficial Guide
+# StudentBuddy — Architecture & Planning
 
-> Write this document before you write any pipeline code.
-> Your spec and architecture diagram are what you'll use to direct AI tools (Claude, Copilot, etc.) to generate your implementation — the more specific they are, the more useful the generated code will be.
-> Update the Retrieval Approach and Chunking Strategy sections if you change your approach during implementation.
-> Update this file before starting any stretch features.
+Design document written before implementation: domain, chunking strategy, retrieval approach, and evaluation plan, used to direct AI-assisted implementation of each pipeline stage.
 
 ---
 
 ## Domain
 
-<!-- What domain did you choose? Why is this knowledge valuable and hard to find through official channels? -->
 Domain : Mcneese State University Professor Reviews
 
 Each student has a different method of learning that works for them.  while going through college every student is faced with a situation where they end up taking a class under a professor whose method of teaching is different from what works for that specific student. There is a need for students to have access to information about the way every professor teaches, their grading style, their exam patterns and other useful info. 
@@ -18,8 +14,6 @@ This system allows students to make queries in their natural language.
 
 ## Documents
 
-<!-- List your specific sources: URLs, subreddit names, forum threads, or file descriptions.
-     Aim for at least 10 sources that together cover different subtopics or perspectives within your domain. -->
 | #  | Source | Description | URL or location |
 |----|--------|-------------|-----------------|
 | 1  | Rate My Professors | Student reviews for Professor Alder (Computer Science)           | documents/Professor_Alder.txt           |
@@ -37,10 +31,6 @@ This system allows students to make queries in their natural language.
 
 ## Chunking Strategy
 
-<!-- How will you split documents into chunks?
-     State your chunk size (in tokens or characters), overlap size, and explain why those
-     numbers fit the structure of your documents.
-     A review-heavy corpus warrants different chunking than a long FAQ. -->
 
  Input Document Format
 
@@ -76,11 +66,6 @@ Each chunk is stored in ChromaDB with the following metadata fields: professor, 
 
 ## Retrieval Approach
 
-<!-- Which embedding model are you using (e.g., all-MiniLM-L6-v2 via sentence-transformers)?
-     How many chunks will you retrieve per query (top-k)?
-     If you were deploying this for real users and cost wasn't a constraint, what tradeoffs
-     would you weigh in choosing a different embedding model — context length, multilingual
-     support, accuracy on domain-specific text, latency? -->
 
 **Embedding model:**
 all-MiniLM-L6-v2 via sentence-transformers
@@ -108,10 +93,6 @@ If the query mentions a course code without naming a specific professor (e.g. "W
 
 ## Evaluation Plan
 
-<!-- List your 5 test questions with their expected correct answers.
-     Questions should be specific enough that you can judge whether the system's response
-     is right or wrong. "What are good dining halls?" is too vague.
-     "What do students say about wait times at [dining hall name] during lunch?" is testable. -->
 
 | # | Question| Expected answer |
 |---|---------|-----------------|
@@ -125,9 +106,6 @@ If the query mentions a course code without naming a specific professor (e.g. "W
 
 ## Anticipated Challenges
 
-<!-- What could go wrong? Name at least two specific risks with reasoning.
-     Consider: noisy or inconsistent documents, missing source attribution, off-topic
-     retrieval, chunks that split key information across boundaries. -->
 
 1.cross professor retrieval contamination : In scenarios when a query mentions a course code, there can be cross contamination and different students can feel different about a specific class due to their experience with the professor.If the top-k chunks spew more towards a specific professor due to the review volume differences , there is a possibility of bias by the LLM.
 This is addressed via the query type detection mechanism in the Retrieval Approach — comparative queries skip the professor filter and retrieve across all professors who taught that course.
@@ -139,11 +117,6 @@ This is addressed via the content-based noise filter in the Chunking Strategy �
 
 ## Architecture
 
-<!-- Draw a diagram of your pipeline showing the five stages:
-     Document Ingestion → Chunking → Embedding + Vector Store → Retrieval → Generation
-     Label each stage with the tool or library you're using.
-     You can use ASCII art, a Mermaid diagram, or embed a sketch as an image.
-     You'll use this diagram as context when prompting AI tools to implement each stage. -->
 +---------------------------+
 |        INGESTION          |
 +---------------------------+
@@ -208,20 +181,11 @@ This is addressed via the content-based noise filter in the Chunking Strategy �
 
 ## AI Tool Plan
 
-<!-- For each part of the pipeline below, describe:
-     - Which AI tool you plan to use (Claude, Copilot, ChatGPT, etc.)
-     - What you'll give it as input (which sections of this planning.md, which requirements)
-     - What you expect it to produce
-     - How you'll verify the output matches your spec
 
-     "I'll use AI to help me code" is not a plan.
-     "I'll give Claude my Chunking Strategy section and ask it to implement chunk_text()
-     with my specified chunk size and overlap" is a plan. -->
-
-**Milestone 3 — Ingestion and chunking:**
+**Ingestion and chunking:**
 i will provide claude with context first by providing data from the domain and documents section.the next step is to provide claude with the chunking strategy from planning.md and a source text document like Professor_Dogwood.txt and ask it to implement ingest_and_chunk.py script containing a parse_data() function that splits the data on ------, injects the professor name into the metadata and applies the needed noise filters. i will also verify the output by printing the chunks.
-**Milestone 4 — Embedding and retrieval:**
+**Embedding and retrieval:**
 i will give claude context first , so all data from Milestone 3 and the retrieval approach from planning.md and ask it to implement an embed_and_retrieval.py script that loads the chunks into ChromaDB using the all-MiniLM-L6-v2 via sentence-transformers model storing 5 metadata fields ( professor,department,date,course,rating) per chunk. i will verify by running a test query against ChromaDB confirming comparative queries.
 
-**Milestone 5 — Generation and interface:**
+**Generation and interface:**
 give claude context from milestone 4 data and give it grounding requirements from README and ask it to implement a generate.py script that passes the retrieved chunks as context to Groq with a system prompt that restricts the answer only from the provided reviews. I will verify by running all 5 evaluation questions and checking that responses cite specific review content and do not hallucinate information not present in the retrieved chunks.
