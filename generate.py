@@ -1,7 +1,7 @@
 """
 generate.py
 -----------
-Milestone 5 — Generation and Interface
+Generation and Interface
 McNeese State University Professor Reviews RAG System
 """
 
