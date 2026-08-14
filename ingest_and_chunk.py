@@ -1,7 +1,7 @@
 """
 ingest_and_chunk.py
 -------------------
-Milestone 3 — Ingestion and Chunking Pipeline
+Ingestion and Chunking Pipeline
 McNeese State University Professor Reviews RAG System
 
 Pipeline:
