@@ -1,7 +1,7 @@
 """
 load_and_clean.py
 -----------------
-Milestone 3 — Step 2 & 3: Load and Clean Documents
+Load and Clean Documents
 McNeese State University Professor Reviews RAG System
 
 This script:
