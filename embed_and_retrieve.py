@@ -1,7 +1,7 @@
 """
 embed_and_retrieve.py
 ---------------------
-Milestone 4 — Embedding and Retrieval Pipeline
+Embedding and Retrieval Pipeline
 McNeese State University Professor Reviews RAG System
 """
 
