@@ -2,11 +2,13 @@
 
 A RAG chatbot that answers plain-English questions about McNeese State University professors, using real Rate My Professors reviews as its only source.
 
+> **Privacy:** professor names and course codes in this repo are pseudonyms, and the review files are not included. The measured results below come from the original data.
+
 Course listings and syllabi don't say how a professor actually teaches, grades, or writes exams. That information mostly lives in student reviews, and students learn differently, so knowing a professor's style before registering helps.
 
 ## Sources
 
-Rate My Professors reviews for 10 professors, one text file each in `documents/`:
+Rate My Professors reviews for 10 professors, one text file each. To run the app, add your own files to `documents/` (format below) and list the names in `KNOWN_PROFESSORS` in `embed_and_retrieve.py`.
 
 | Department | Professors |
 |---|---|
@@ -107,13 +109,23 @@ The course filter worked, but Cypress has no CSCI901 chunks (the failure case ab
 
 Result 3 is the key chunk: it says the final uses the same questions as past quizzes.
 
-## Example chunk
+## Review file format
+
+Made-up example:
 
 ```
-Professor: Professor Foxglove | Department: Biology | Course: RADS921 | Date: Dec 10th, 2022 | Rating: 5.0
-Text: "Didn't know what to expect with this class, but passed with an A easily. 4 tests and 5-6 HW
-assignments that are easy to complete. Tests come straight from the PowerPoints and she gives study
-guides that let you know exactly what to study for!"
+Professor: Professor Example
+Department: Computer Science
+Overall Rating: 4.0/5
+
+--- REVIEWS ---
+
+Course: CSCI900
+Date: Jan 1st, 2025
+Quality: 4.0
+Review: Lectures follow the slides closely, homework is graded within a week, and the exams look a lot like the practice problems.
+
+---
 ```
 
 ## Interface

@@ -18,3 +18,7 @@ chroma/
 
 # macOS
 .DS_Store
+
+# Review data: never commit
+documents/*.txt
+documents_clean/*.txt
