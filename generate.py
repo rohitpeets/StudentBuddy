@@ -66,13 +66,14 @@ def ask(query: str) -> dict:
     context = "\n\n".join(context_blocks)
     user_message = f"""Retrieved reviews:\n\n{context}\n\n---\n\nStudent question: {query}\n\nAnswer the question using ONLY the reviews above. Cite your sources at the end."""
     response = groq_client.chat.completions.create(
-        model="llama-3.3-70b-versatile",
+        model="openai/gpt-oss-120b",
+        extra_body={"reasoning_effort": "low"},  # gpt-oss thinks before it answers; keep that short
         messages=[
             {"role": "system", "content": SYSTEM_PROMPT},
             {"role": "user",   "content": user_message},
         ],
         temperature=0.2,
-        max_tokens=1024,
+        max_tokens=2048,  # leaves room for the reasoning as well as the answer
     )
     answer = response.choices[0].message.content
     sources = [
